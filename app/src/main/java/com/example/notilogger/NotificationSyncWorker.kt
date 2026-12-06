@@ -1,6 +1,7 @@
 package com.example.notilogger
 
 import android.content.Context
+import android.net.Uri
 import android.util.Log
 import androidx.work.Constraints
 import androidx.work.ExistingWorkPolicy
@@ -11,9 +12,11 @@ import androidx.work.Worker
 import androidx.work.WorkerParameters
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.FirebaseApp
+import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import java.util.Date
 
 private const val NOTIFICATION_SYNC_WORK_NAME = "notification-cloud-sync"
 
@@ -57,21 +60,25 @@ class NotificationSyncWorker(
 
             val userId = auth.currentUser?.uid
                 ?: throw IllegalStateException("Anonymous Firebase sign-in completed without a user.")
-            val collection = FirebaseFirestore.getInstance(firebaseApp)
+            val firestore = FirebaseFirestore.getInstance(firebaseApp)
                 .collection("users")
                 .document(userId)
-                .collection("notifications")
 
             pendingNotifications.forEach { pending ->
                 val notification = pending.notification
+                val appNameDocumentId = Uri.encode(notification.appName)
                 val document = mapOf(
                     "appName" to notification.appName,
                     "senderTitle" to notification.senderTitle,
                     "content" to notification.content,
                     "fullContent" to notification.fullContent,
-                    "timestamp" to notification.timestamp,
+                    "timestamp" to Timestamp(Date(notification.timestamp)),
                     "syncedAt" to FieldValue.serverTimestamp()
                 )
+                val collection = firestore
+                    .collection("appName")
+                    .document(appNameDocumentId)
+                    .collection("notifications")
                 Tasks.await(collection.document(pending.id).set(document))
                 NotificationRepository.markSynced(applicationContext, pending.id)
             }

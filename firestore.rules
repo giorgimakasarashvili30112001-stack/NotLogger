@@ -2,6 +2,12 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    match /users/{userId}/appName/{appName}/notifications/{notificationId} {
+      allow read, write: if request.auth != null
+        && request.auth.uid == userId;
+    }
+
+    // Keep existing documents in the original collection accessible.
     match /users/{userId}/notifications/{notificationId} {
       allow read, write: if request.auth != null
         && request.auth.uid == userId;
