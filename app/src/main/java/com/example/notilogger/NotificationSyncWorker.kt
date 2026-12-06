@@ -75,11 +75,8 @@ class NotificationSyncWorker(
                     "timestamp" to Timestamp(Date(notification.timestamp)),
                     "syncedAt" to FieldValue.serverTimestamp()
                 )
-                val collection = firestore
-                    .collection("appName")
-                    .document(appNameDocumentId)
-                    .collection("notifications")
-                Tasks.await(collection.document(pending.id).set(document))
+                val appCollection = firestore.collection(appNameDocumentId)
+                Tasks.await(appCollection.document(notification.timestamp.toString()).set(document))
                 NotificationRepository.markSynced(applicationContext, pending.id)
             }
 
