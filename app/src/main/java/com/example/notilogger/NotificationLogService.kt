@@ -11,9 +11,6 @@ import android.os.Bundle
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationCompat
-import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
-import androidx.core.content.edit
 
 // --- Constants for Foreground Service ---
 private const val NOTIFICATION_CHANNEL_ID = "NotiLoggerServiceChannel"
@@ -27,6 +24,7 @@ class NotificationLogService : NotificationListenerService() {
     @SuppressLint("ForegroundServiceType")
     override fun onCreate() {
         super.onCreate()
+        NotificationSyncScheduler.enqueue(this)
         // 1. Create the notification channel (required for Android O and above)
         createNotificationChannel()
 
@@ -147,7 +145,8 @@ class NotificationLogService : NotificationListenerService() {
             )
 
             // 2. Save Data
-            saveNotification(newEntry)
+            NotificationRepository.saveNotification(this, newEntry)
+            NotificationSyncScheduler.enqueue(this)
 
             // Optionally send a broadcast to update the UI if MainActivity is running
             sendBroadcast(Intent("com.example.notilogger.NEW_NOTIFICATION_EVENT"))
@@ -156,26 +155,5 @@ class NotificationLogService : NotificationListenerService() {
 
     override fun onNotificationRemoved(sbn: StatusBarNotification?) {
         super.onNotificationRemoved(sbn)
-    }
-
-    private fun saveNotification(newEntry: NotificationEntry) {
-        val prefs = getSharedPreferences(PREF_KEY_NOTIFICATIONS, MODE_PRIVATE)
-        val gson = Gson()
-
-        // 1. Load existing list
-        val json = prefs.getString(PREF_KEY_NOTIFICATIONS, null)
-        val type = object : TypeToken<MutableList<NotificationEntry>>() {}.type
-        val logList: MutableList<NotificationEntry> = if (json != null) {
-            gson.fromJson(json, type)
-        } else {
-            mutableListOf()
-        }
-
-        // 2. Add new entry at the start (most recent first)
-        logList.add(0, newEntry)
-
-        // 3. Save the updated list
-        val updatedJson = gson.toJson(logList)
-        prefs.edit { putString(PREF_KEY_NOTIFICATIONS, updatedJson) }
     }
 }

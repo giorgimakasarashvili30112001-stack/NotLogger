@@ -23,8 +23,6 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
 import java.text.SimpleDateFormat
 import java.util.*
 import androidx.core.graphics.toColorInt
@@ -64,6 +62,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        NotificationSyncScheduler.enqueue(this)
         enableEdgeToEdge()
         setContentView(R.layout.activity_main)
 
@@ -180,16 +179,7 @@ class MainActivity : AppCompatActivity() {
     // --- Persistence (Load) ---
 
     private fun loadNotificationLogs(): List<NotificationEntry> {
-        val prefs = getSharedPreferences(PREF_KEY_NOTIFICATIONS, MODE_PRIVATE)
-        val json = prefs.getString(PREF_KEY_NOTIFICATIONS, null)
-        val gson = Gson()
-        val type = object : TypeToken<List<NotificationEntry>>() {}.type
-
-        return if (json != null) {
-            gson.fromJson(json, type)
-        } else {
-            emptyList()
-        }
+        return NotificationRepository.getNotifications(this)
     }
 
     private fun loadAndDisplayLogs() {

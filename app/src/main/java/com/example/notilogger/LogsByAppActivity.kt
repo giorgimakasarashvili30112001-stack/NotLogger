@@ -13,8 +13,6 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.notilogger.MainActivity.NotificationAdapter
-import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
 
 class LogsByAppActivity : AppCompatActivity() {
     private lateinit var recyclerView: RecyclerView
@@ -65,16 +63,7 @@ class LogsByAppActivity : AppCompatActivity() {
     }
 
     private fun loadNotificationLogs(): List<NotificationEntry> {
-        val prefs = getSharedPreferences(PREF_KEY_NOTIFICATIONS, MODE_PRIVATE)
-        val json = prefs.getString(PREF_KEY_NOTIFICATIONS, null)
-        val gson = Gson()
-        val type = object : TypeToken<List<NotificationEntry>>() {}.type
-
-        return if (json != null) {
-            gson.fromJson(json, type)
-        } else {
-            emptyList()
-        }
+        return NotificationRepository.getNotifications(this)
     }
 
     private fun loadAndDisplayLogs() {
