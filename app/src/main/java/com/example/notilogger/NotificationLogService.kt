@@ -24,7 +24,6 @@ class NotificationLogService : NotificationListenerService() {
     @SuppressLint("ForegroundServiceType")
     override fun onCreate() {
         super.onCreate()
-        NotificationSyncScheduler.enqueue(this)
         // 1. Create the notification channel (required for Android O and above)
         createNotificationChannel()
 
@@ -146,7 +145,7 @@ class NotificationLogService : NotificationListenerService() {
 
             // 2. Save Data
             NotificationRepository.saveNotification(this, newEntry)
-            NotificationSyncScheduler.enqueue(this)
+            NotificationCloudSync.syncPendingOnNotification(this)
 
             // Optionally send a broadcast to update the UI if MainActivity is running
             sendBroadcast(Intent("com.example.notilogger.NEW_NOTIFICATION_EVENT"))
